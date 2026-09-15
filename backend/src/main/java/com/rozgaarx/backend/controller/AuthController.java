@@ -19,6 +19,10 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+    @GetMapping("/health")
+    public ResponseEntity<?> healthCheck() {
+        return ResponseEntity.ok(new MessageResponse("RozgaarX backend is alive and healthy!"));
+    }
     @Autowired
     AuthenticationManager authenticationManager;
 

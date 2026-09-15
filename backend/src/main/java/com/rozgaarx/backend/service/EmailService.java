@@ -62,7 +62,7 @@ public class EmailService {
     }
 
     private void sendViaBrevoApi(String toEmail, String otpCode, String apiKey) throws Exception {
-        String senderEmail = "pg387933@gmail.com";
+        String senderEmail = "princekumargoyal30@gmail.com";
         if (brevoSenderEmail != null && !brevoSenderEmail.trim().isEmpty()) {
             senderEmail = brevoSenderEmail.trim();
         } else if (mailUsername != null && mailUsername.contains("@")) {

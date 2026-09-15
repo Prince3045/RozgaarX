@@ -27,17 +27,18 @@ public class OtpController {
 
     @PostMapping("/send")
     public ResponseEntity<?> sendOtp(@RequestBody Map<String, String> request) {
-        String recipient = request.get("recipient");
-        if (recipient == null || recipient.trim().isEmpty()) {
+        String rawRecipient = request.get("recipient");
+        if (rawRecipient == null || rawRecipient.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(new MessageResponse("Error: Recipient (phone/email) is required!"));
         }
+        String recipient = rawRecipient.trim().toLowerCase();
 
         // Generate 6-digit OTP using non-blocking random
         int otpCodeInt = java.util.concurrent.ThreadLocalRandom.current().nextInt(100000, 1000000);
         String otpCode = String.valueOf(otpCodeInt);
 
-        // Set expiry time to 5 minutes from now
-        LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(5);
+        // Set expiry time to 15 minutes from now for comfortable verification
+        LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(15);
 
         Otp otp = new Otp(recipient, otpCode, expiresAt);
         otpRepository.save(otp);
@@ -69,14 +70,15 @@ public class OtpController {
 
     @PostMapping("/verify")
     public ResponseEntity<?> verifyOtp(@RequestBody Map<String, String> request) {
-        String recipient = request.get("recipient");
+        String rawRecipient = request.get("recipient");
         String code = request.get("code");
 
-        if (recipient == null || code == null || recipient.trim().isEmpty() || code.trim().isEmpty()) {
+        if (rawRecipient == null || code == null || rawRecipient.trim().isEmpty() || code.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(new MessageResponse("Error: Recipient and Code are required!"));
         }
+        String recipient = rawRecipient.trim().toLowerCase();
 
-        Optional<Otp> otpOpt = otpRepository.findTopByRecipientOrderByExpiresAtDesc(recipient);
+        Optional<Otp> otpOpt = otpRepository.findTopByRecipientOrderByIdDesc(recipient);
 
         if (otpOpt.isEmpty()) {
             return ResponseEntity.badRequest().body(new MessageResponse("Error: No OTP request found for this recipient!"));
@@ -84,11 +86,11 @@ public class OtpController {
 
         Otp otp = otpOpt.get();
 
-        if (otp.getExpiresAt().isBefore(LocalDateTime.now())) {
+        if (otp.getExpiresAt() != null && otp.getExpiresAt().isBefore(LocalDateTime.now())) {
             return ResponseEntity.badRequest().body(new MessageResponse("Error: OTP has expired! Please send a new one."));
         }
 
-        if (!otp.getCode().equals(code)) {
+        if (!otp.getCode().equals(code.trim())) {
             return ResponseEntity.badRequest().body(new MessageResponse("Error: Invalid OTP code! Please try again."));
         }
 
