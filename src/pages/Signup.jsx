@@ -31,23 +31,19 @@ const Signup = () => {
   }, [user, authLoading, navigate]);
 
   const handleSendOtp = async () => {
-    if (!email || email.trim() === '' || !email.includes('@')) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
       alert('Please enter a valid email address first.');
       return;
     }
     setOtpLoading(true);
-    setOtpSent(true); // Open OTP input box immediately so user is never stuck on Sending...
     try {
-      const res = await api.post('/auth/otp/send', { recipient: email });
-      if (res.data?.otp) {
-        setOtpCode(res.data.otp);
-        alert(`OTP Generated: ${res.data.otp}\n\n(Verification code auto-filled! Click 'Verify Code' to confirm)`);
-      } else {
-        alert('OTP sent! Please check your email inbox or Render dashboard Logs tab for the code.');
-      }
+      await api.post('/auth/otp/send', { recipient: trimmedEmail });
+      setOtpSent(true);
+      alert('OTP sent! Please check your email inbox (and Spam folder) for the 6-digit verification code.');
     } catch (error) {
-      console.warn('OTP network status:', error);
-      alert('OTP request generated! If email is delayed, please check your Render dashboard Logs tab for the 6-digit code and enter it below.');
+      console.error('OTP send failed:', error);
+      alert(error.response?.data?.message || 'Failed to send OTP email. Please try again.');
     } finally {
       setOtpLoading(false);
     }
@@ -205,7 +201,7 @@ const Signup = () => {
                   </button>
                 </div>
                 <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                  Check your email inbox or backend console log for the generated OTP code!
+                  Check your email inbox (and Spam folder) for the 6-digit OTP code.
                 </p>
               </div>
             )}
