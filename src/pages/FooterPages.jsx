@@ -208,7 +208,12 @@ export const ContactPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.name.trim() || !form.email.trim() || !form.message.trim()) return;
+    const trimmedEmail = form.email.trim();
+    if (!form.name.trim() || !trimmedEmail || !form.message.trim()) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address (e.g., name@gmail.com).');
+      return;
+    }
     setSending(true);
     setError('');
     try {

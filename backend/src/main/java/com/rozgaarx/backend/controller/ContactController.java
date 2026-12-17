@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Handles public contact form submissions and forwards them via EmailService.
@@ -14,6 +15,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/contact")
 public class ContactController {
+
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     @Autowired
     private EmailService emailService;
@@ -25,10 +28,14 @@ public class ContactController {
         String message = request.get("message");
 
         if (name == null || name.trim().isEmpty()
-                || email == null || !email.contains("@")
                 || message == null || message.trim().isEmpty()) {
             return ResponseEntity.badRequest()
-                    .body(new MessageResponse("Name, valid email, and message are required."));
+                    .body(new MessageResponse("Name and message are required."));
+        }
+
+        if (email == null || !EMAIL_PATTERN.matcher(email.trim()).matches()) {
+            return ResponseEntity.badRequest()
+                    .body(new MessageResponse("Please enter a valid email address (e.g., name@gmail.com)."));
         }
 
         try {

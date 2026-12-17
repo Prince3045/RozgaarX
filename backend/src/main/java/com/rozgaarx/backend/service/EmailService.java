@@ -108,11 +108,15 @@ public class EmailService {
                     .replace("'", "&#39;");
     }
 
+    private boolean isValidReplyToEmail(String email) {
+        return email != null && email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    }
+
     private void sendViaBrevoApi(String toEmail, String subject, String htmlContent, String replyToEmail, String apiKey) throws Exception {
         String senderEmail = getConfiguredSenderEmail();
         System.out.println("[EMAIL SERVICE] Sending Brevo API email from: " + senderEmail + " to: " + toEmail);
 
-        String replyToPart = (replyToEmail != null && !replyToEmail.isEmpty())
+        String replyToPart = isValidReplyToEmail(replyToEmail)
                 ? String.format(",\"replyTo\":{\"email\":\"%s\"}", escapeJson(replyToEmail))
                 : "";
 
