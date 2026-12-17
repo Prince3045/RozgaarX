@@ -1,12 +1,17 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { Outlet, Link, useNavigate } from 'react-router-dom';
+import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Wrench, Menu, X, UserCircle, Sun, Moon } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 
 const Layout = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { user, logout } = useContext(AuthContext);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
 
   const [isDarkMode, setIsDarkMode] = useState(() => {
     const saved = localStorage.getItem('theme');
@@ -151,16 +156,16 @@ const Layout = () => {
             <div>
               <h3 className="text-sm font-semibold text-gray-300 tracking-wider uppercase">Company</h3>
               <ul className="mt-4 space-y-4">
-                <li><a href="#" className="text-base text-gray-400 hover:text-white transition-colors">About</a></li>
-                <li><a href="#" className="text-base text-gray-400 hover:text-white transition-colors">Careers</a></li>
-                <li><a href="#" className="text-base text-gray-400 hover:text-white transition-colors">Contact</a></li>
+                <li><Link to="/about" className="text-base text-gray-400 hover:text-white transition-colors">About</Link></li>
+                <li><Link to="/careers" className="text-base text-gray-400 hover:text-white transition-colors">Careers</Link></li>
+                <li><Link to="/contact" className="text-base text-gray-400 hover:text-white transition-colors">Contact</Link></li>
               </ul>
             </div>
             <div>
               <h3 className="text-sm font-semibold text-gray-300 tracking-wider uppercase">Legal</h3>
               <ul className="mt-4 space-y-4">
-                <li><a href="#" className="text-base text-gray-400 hover:text-white transition-colors">Privacy</a></li>
-                <li><a href="#" className="text-base text-gray-400 hover:text-white transition-colors">Terms</a></li>
+                <li><Link to="/privacy" className="text-base text-gray-400 hover:text-white transition-colors">Privacy</Link></li>
+                <li><Link to="/terms" className="text-base text-gray-400 hover:text-white transition-colors">Terms</Link></li>
               </ul>
             </div>
           </div>

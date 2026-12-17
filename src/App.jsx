@@ -8,6 +8,13 @@ import WorkerRegistration from './pages/WorkerRegistration';
 import CustomerDashboard from './pages/CustomerDashboard';
 import WorkerDashboard from './pages/WorkerDashboard';
 import AdminDashboard from './pages/AdminDashboard';
+import {
+  AboutPage,
+  CareersPage,
+  ContactPage,
+  PrivacyPage,
+  TermsPage,
+} from './pages/FooterPages';
 
 function App() {
   return (
@@ -21,6 +28,11 @@ function App() {
           <Route path="customer-dashboard" element={<CustomerDashboard />} />
           <Route path="worker-dashboard" element={<WorkerDashboard />} />
           <Route path="admin-dashboard" element={<AdminDashboard />} />
+          <Route path="about" element={<AboutPage />} />
+          <Route path="careers" element={<CareersPage />} />
+          <Route path="contact" element={<ContactPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
+          <Route path="terms" element={<TermsPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

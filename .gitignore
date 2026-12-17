@@ -28,3 +28,6 @@ dist-ssr
 .env.local
 .env.*.local
 
+# Personal Interview Study Notes
+ROZGAARX_INTERVIEW_GUIDE.md
+

@@ -14,10 +14,60 @@ public class BackendApplication {
 
 	static {
 		loadEnv();
+		configureDatabaseDialect();
 	}
 
 	public static void main(String[] args) {
 		SpringApplication.run(BackendApplication.class, args);
+	}
+
+	/**
+	 * Auto-selects the matching Hibernate dialect when SPRING_DATASOURCE_URL
+	 * points to PostgreSQL or MySQL and no explicit dialect was configured.
+	 */
+	private static void configureDatabaseDialect() {
+		String dbUrl = System.getProperty(
+				"SPRING_DATASOURCE_URL",
+				System.getenv("SPRING_DATASOURCE_URL")
+		);
+		if (dbUrl == null) {
+			return;
+		}
+		dbUrl = dbUrl.trim();
+
+		// Convert standard libpq URL (postgresql://user:pass@host/db) into JDBC properties
+		if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
+			try {
+				java.net.URI uri = java.net.URI.create(dbUrl);
+				String userInfo = uri.getRawUserInfo();
+				if (userInfo != null && userInfo.contains(":")) {
+					int sep = userInfo.indexOf(':');
+					String user = java.net.URLDecoder.decode(userInfo.substring(0, sep), java.nio.charset.StandardCharsets.UTF_8);
+					String pass = java.net.URLDecoder.decode(userInfo.substring(sep + 1), java.nio.charset.StandardCharsets.UTF_8);
+					System.setProperty("SPRING_DATASOURCE_USERNAME", user);
+					System.setProperty("SPRING_DATASOURCE_PASSWORD", pass);
+				}
+				String portPart = uri.getPort() != -1 ? ":" + uri.getPort() : "";
+				String queryPart = uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "";
+				dbUrl = "jdbc:postgresql://" + uri.getHost() + portPart + uri.getPath() + queryPart;
+				System.setProperty("SPRING_DATASOURCE_URL", dbUrl);
+			} catch (Exception e) {
+				System.err.println("[DB CONFIG] Failed to parse PostgreSQL URL: " + e.getMessage());
+			}
+		}
+
+		String explicitDialect = System.getProperty(
+				"SPRING_JPA_DATABASE_PLATFORM",
+				System.getenv("SPRING_JPA_DATABASE_PLATFORM")
+		);
+		if (explicitDialect != null && !explicitDialect.trim().isEmpty()) {
+			return;
+		}
+		if (dbUrl.startsWith("jdbc:postgresql:")) {
+			System.setProperty("SPRING_JPA_DATABASE_PLATFORM", "org.hibernate.dialect.PostgreSQLDialect");
+		} else if (dbUrl.startsWith("jdbc:mysql:")) {
+			System.setProperty("SPRING_JPA_DATABASE_PLATFORM", "org.hibernate.dialect.MySQLDialect");
+		}
 	}
 
 	private static void loadEnv() {

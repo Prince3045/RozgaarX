@@ -37,10 +37,39 @@ public class EmailService {
      * Falls back to standard SMTP if configured.
      */
     public void sendOtpEmail(String toEmail, String otpCode) {
+        sendEmail(
+            toEmail,
+            "RozgaarX - Your OTP Verification Code",
+            buildHtmlEmail(otpCode),
+            null
+        );
+    }
+
+    /**
+     * Forwards a contact form inquiry to the configured RozgaarX support inbox.
+     */
+    public void sendContactEmail(String senderName, String senderEmail, String messageBody) {
+        String supportInbox = getConfiguredSenderEmail();
+        String subject = "RozgaarX Contact Inquiry from " + senderName.trim();
+        String htmlContent = buildContactHtmlEmail(senderName, senderEmail, messageBody);
+        sendEmail(supportInbox, subject, htmlContent, senderEmail.trim());
+    }
+
+    private String getConfiguredSenderEmail() {
+        if (brevoSenderEmail != null && !brevoSenderEmail.trim().isEmpty()) {
+            return brevoSenderEmail.trim();
+        }
+        if (mailUsername != null && mailUsername.contains("@")) {
+            return mailUsername.trim();
+        }
+        return "princekumargoyal30@gmail.com";
+    }
+
+    private void sendEmail(String toEmail, String subject, String htmlContent, String replyToEmail) {
         // Option 1: Send via Brevo HTTPS REST API (Port 443 - 100% works on Render free tier!)
         if (brevoApiKey != null && !brevoApiKey.trim().isEmpty()) {
             try {
-                sendViaBrevoApi(toEmail, otpCode, brevoApiKey.trim());
+                sendViaBrevoApi(toEmail, subject, htmlContent, replyToEmail, brevoApiKey.trim());
                 return;
             } catch (Exception e) {
                 System.err.println("[EMAIL SERVICE] Brevo API delivery failed: " + e.getMessage());
@@ -50,7 +79,7 @@ public class EmailService {
         // Option 2: Send via Resend HTTPS REST API (Port 443 - 100% works on Render free tier!)
         if (resendApiKey != null && !resendApiKey.trim().isEmpty()) {
             try {
-                sendViaResendApi(toEmail, otpCode, resendApiKey.trim());
+                sendViaResendApi(toEmail, subject, htmlContent, replyToEmail, resendApiKey.trim());
                 return;
             } catch (Exception e) {
                 System.err.println("[EMAIL SERVICE] Resend API delivery failed: " + e.getMessage());
@@ -58,29 +87,38 @@ public class EmailService {
         }
 
         // Option 3: Fallback to standard SMTP (Port 587)
-        sendViaSmtp(toEmail, otpCode);
+        sendViaSmtp(toEmail, subject, htmlContent, replyToEmail);
     }
 
-    private void sendViaBrevoApi(String toEmail, String otpCode, String apiKey) throws Exception {
-        String senderEmail = "princekumargoyal30@gmail.com";
-        if (brevoSenderEmail != null && !brevoSenderEmail.trim().isEmpty()) {
-            senderEmail = brevoSenderEmail.trim();
-        } else if (mailUsername != null && mailUsername.contains("@")) {
-            senderEmail = mailUsername.trim();
-        }
-        
-        System.out.println("[EMAIL SERVICE] Sending Brevo API email from: " + senderEmail + " to: " + toEmail);
-        String htmlContent = buildHtmlEmail(otpCode);
+    private String escapeJson(String value) {
+        if (value == null) return "";
+        return value.replace("\\", "\\\\")
+                    .replace("\"", "\\\"")
+                    .replace("\n", "\\n")
+                    .replace("\r", "")
+                    .replace("\t", "\\t");
+    }
 
-        // Escape JSON string for htmlContent
-        String escapedHtml = htmlContent.replace("\\", "\\\\")
-                                        .replace("\"", "\\\"")
-                                        .replace("\n", "")
-                                        .replace("\r", "");
+    private String escapeHtml(String value) {
+        if (value == null) return "";
+        return value.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+
+    private void sendViaBrevoApi(String toEmail, String subject, String htmlContent, String replyToEmail, String apiKey) throws Exception {
+        String senderEmail = getConfiguredSenderEmail();
+        System.out.println("[EMAIL SERVICE] Sending Brevo API email from: " + senderEmail + " to: " + toEmail);
+
+        String replyToPart = (replyToEmail != null && !replyToEmail.isEmpty())
+                ? String.format(",\"replyTo\":{\"email\":\"%s\"}", escapeJson(replyToEmail))
+                : "";
 
         String jsonPayload = String.format(
-            "{\"sender\":{\"name\":\"RozgaarX\",\"email\":\"%s\"},\"to\":[{\"email\":\"%s\"}],\"subject\":\"RozgaarX - Your OTP Verification Code\",\"htmlContent\":\"%s\"}",
-            senderEmail, toEmail, escapedHtml
+            "{\"sender\":{\"name\":\"RozgaarX\",\"email\":\"%s\"},\"to\":[{\"email\":\"%s\"}]%s,\"subject\":\"%s\",\"htmlContent\":\"%s\"}",
+            escapeJson(senderEmail), escapeJson(toEmail), replyToPart, escapeJson(subject), escapeJson(htmlContent)
         );
 
         HttpClient client = HttpClient.newBuilder()
@@ -98,23 +136,21 @@ public class EmailService {
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() >= 200 && response.statusCode() < 300) {
-            System.out.println("[EMAIL SERVICE] Real OTP email successfully sent via Brevo HTTPS API to: " + toEmail);
+            System.out.println("[EMAIL SERVICE] Email successfully sent via Brevo HTTPS API to: " + toEmail);
         } else {
             System.err.println("[EMAIL SERVICE] Brevo API returned HTTP " + response.statusCode() + ": " + response.body());
             throw new RuntimeException("Brevo API delivery failed: " + response.body());
         }
     }
 
-    private void sendViaResendApi(String toEmail, String otpCode, String apiKey) throws Exception {
-        String htmlContent = buildHtmlEmail(otpCode);
-        String escapedHtml = htmlContent.replace("\\", "\\\\")
-                                        .replace("\"", "\\\"")
-                                        .replace("\n", "")
-                                        .replace("\r", "");
+    private void sendViaResendApi(String toEmail, String subject, String htmlContent, String replyToEmail, String apiKey) throws Exception {
+        String replyToPart = (replyToEmail != null && !replyToEmail.isEmpty())
+                ? String.format(",\"reply_to\":\"%s\"", escapeJson(replyToEmail))
+                : "";
 
         String jsonPayload = String.format(
-            "{\"from\":\"RozgaarX <onboarding@resend.dev>\",\"to\":[\"%s\"],\"subject\":\"RozgaarX - Your OTP Verification Code\",\"html\":\"%s\"}",
-            toEmail, escapedHtml
+            "{\"from\":\"RozgaarX <onboarding@resend.dev>\",\"to\":[\"%s\"]%s,\"subject\":\"%s\",\"html\":\"%s\"}",
+            escapeJson(toEmail), replyToPart, escapeJson(subject), escapeJson(htmlContent)
         );
 
         HttpClient client = HttpClient.newBuilder()
@@ -131,22 +167,20 @@ public class EmailService {
 
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() >= 200 && response.statusCode() < 300) {
-            System.out.println("[EMAIL SERVICE] Real OTP email successfully sent via Resend HTTPS API to: " + toEmail);
+            System.out.println("[EMAIL SERVICE] Email successfully sent via Resend HTTPS API to: " + toEmail);
         } else {
             System.err.println("[EMAIL SERVICE] Resend API returned HTTP " + response.statusCode() + ": " + response.body());
             throw new RuntimeException("Resend API delivery failed: " + response.body());
         }
     }
 
-    private void sendViaSmtp(String toEmail, String otpCode) {
+    private void sendViaSmtp(String toEmail, String subject, String htmlContent, String replyToEmail) {
         if ("DEVELOPER_TEST".equals(mailUsername) || mailUsername == null || mailUsername.trim().isEmpty()) {
-            System.out.println("[EMAIL SERVICE] SMTP credentials not configured.");
-            return;
+            throw new RuntimeException("No email provider configured (BREVO_API_KEY, RESEND_API_KEY, and SMTP are unavailable).");
         }
 
         if (mailSender == null) {
-            System.err.println("[EMAIL SERVICE] JavaMailSender bean is null.");
-            return;
+            throw new RuntimeException("JavaMailSender bean is null.");
         }
 
         try {
@@ -155,15 +189,35 @@ public class EmailService {
 
             helper.setFrom(mailUsername);
             helper.setTo(toEmail);
-            helper.setSubject("RozgaarX - Your OTP Verification Code");
-            helper.setText(buildHtmlEmail(otpCode), true);
+            if (replyToEmail != null && !replyToEmail.isEmpty()) {
+                helper.setReplyTo(replyToEmail);
+            }
+            helper.setSubject(subject);
+            helper.setText(htmlContent, true);
 
             mailSender.send(message);
-            System.out.println("[EMAIL SERVICE] Real OTP email successfully sent via SMTP to: " + toEmail);
+            System.out.println("[EMAIL SERVICE] Email successfully sent via SMTP to: " + toEmail);
         } catch (Exception e) {
             System.err.println("[EMAIL SERVICE] SMTP delivery failed: " + e.getMessage());
             throw new RuntimeException("SMTP delivery failed: " + e.getMessage(), e);
         }
+    }
+
+    private String buildContactHtmlEmail(String senderName, String senderEmail, String messageBody) {
+        String safeName = escapeHtml(senderName);
+        String safeEmail = escapeHtml(senderEmail);
+        String safeMsg = escapeHtml(messageBody).replace("\n", "<br/>");
+        return String.format(
+            "<div style=\"font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; padding: 32px 16px;\">" +
+            "  <div style=\"max-width: 540px; margin: 0 auto; background-color: #ffffff; border-radius: 14px; padding: 32px; border: 1px solid #e5e7eb;\">" +
+            "    <h2 style=\"margin-top: 0; color: #111827;\">New Contact Message on Rozgaar<span style=\"color: #10b981;\">X</span></h2>" +
+            "    <p style=\"color: #4b5563; margin: 8px 0;\"><strong>Name:</strong> %s</p>" +
+            "    <p style=\"color: #4b5563; margin: 8px 0;\"><strong>Email:</strong> %s</p>" +
+            "    <div style=\"margin-top: 20px; padding: 16px; background-color: #f9fafb; border-radius: 10px; border: 1px solid #e5e7eb; color: #1f2937; line-height: 1.6;\">%s</div>" +
+            "  </div>" +
+            "</div>",
+            safeName, safeEmail, safeMsg
+        );
     }
 
     private String buildHtmlEmail(String otpCode) {

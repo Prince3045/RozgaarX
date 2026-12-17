@@ -70,6 +70,7 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> 
                 auth.requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers("/api/contact/**").permitAll()
                     .requestMatchers("/api/test/**").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
                     .requestMatchers("/ws/**").permitAll()
