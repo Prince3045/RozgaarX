@@ -30,10 +30,20 @@ public class BackendApplication {
 				"SPRING_DATASOURCE_URL",
 				System.getenv("SPRING_DATASOURCE_URL")
 		);
-		if (dbUrl == null) {
+		if (dbUrl == null || dbUrl.trim().isEmpty()) {
 			return;
 		}
 		dbUrl = dbUrl.trim();
+
+		// Handle accidental "psql '...'" copy-paste or surrounding quotes from Neon UI
+		if (dbUrl.startsWith("psql ")) {
+			dbUrl = dbUrl.substring(5).trim();
+		}
+		if ((dbUrl.startsWith("'") && dbUrl.endsWith("'")) || (dbUrl.startsWith("\"") && dbUrl.endsWith("\""))) {
+			if (dbUrl.length() >= 2) {
+				dbUrl = dbUrl.substring(1, dbUrl.length() - 1).trim();
+			}
+		}
 
 		// Convert standard libpq URL (postgresql://user:pass@host/db) into JDBC properties
 		if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
@@ -45,16 +55,21 @@ public class BackendApplication {
 					String user = java.net.URLDecoder.decode(userInfo.substring(0, sep), java.nio.charset.StandardCharsets.UTF_8);
 					String pass = java.net.URLDecoder.decode(userInfo.substring(sep + 1), java.nio.charset.StandardCharsets.UTF_8);
 					System.setProperty("SPRING_DATASOURCE_USERNAME", user);
+					System.setProperty("spring.datasource.username", user);
 					System.setProperty("SPRING_DATASOURCE_PASSWORD", pass);
+					System.setProperty("spring.datasource.password", pass);
 				}
 				String portPart = uri.getPort() != -1 ? ":" + uri.getPort() : "";
 				String queryPart = uri.getRawQuery() != null ? "?" + uri.getRawQuery() : "";
 				dbUrl = "jdbc:postgresql://" + uri.getHost() + portPart + uri.getPath() + queryPart;
-				System.setProperty("SPRING_DATASOURCE_URL", dbUrl);
+				System.out.println("[DB CONFIG] Normalized PostgreSQL JDBC URL for host: " + uri.getHost());
 			} catch (Exception e) {
 				System.err.println("[DB CONFIG] Failed to parse PostgreSQL URL: " + e.getMessage());
 			}
 		}
+
+		System.setProperty("SPRING_DATASOURCE_URL", dbUrl);
+		System.setProperty("spring.datasource.url", dbUrl);
 
 		String explicitDialect = System.getProperty(
 				"SPRING_JPA_DATABASE_PLATFORM",
@@ -65,8 +80,10 @@ public class BackendApplication {
 		}
 		if (dbUrl.startsWith("jdbc:postgresql:")) {
 			System.setProperty("SPRING_JPA_DATABASE_PLATFORM", "org.hibernate.dialect.PostgreSQLDialect");
+			System.setProperty("spring.jpa.database-platform", "org.hibernate.dialect.PostgreSQLDialect");
 		} else if (dbUrl.startsWith("jdbc:mysql:")) {
 			System.setProperty("SPRING_JPA_DATABASE_PLATFORM", "org.hibernate.dialect.MySQLDialect");
+			System.setProperty("spring.jpa.database-platform", "org.hibernate.dialect.MySQLDialect");
 		}
 	}
 
