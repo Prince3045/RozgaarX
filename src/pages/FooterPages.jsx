@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../api/axiosConfig';
 import {
   ArrowLeft,
@@ -15,56 +15,90 @@ import {
   Lock,
   Wrench,
   ArrowRight,
+  Clock,
+  Sparkles,
 } from 'lucide-react';
+
+const FOOTER_TABS = [
+  { label: 'About', path: '/about' },
+  { label: 'Careers', path: '/careers' },
+  { label: 'Contact', path: '/contact' },
+  { label: 'Privacy', path: '/privacy' },
+  { label: 'Terms', path: '/terms' },
+];
 
 /**
  * Shared layout shell for all informational and legal footer pages.
  */
-const InfoPageShell = ({ badge, title, subtitle, icon: Icon, children }) => (
-  <div className="flex-grow bg-gray-50 dark:bg-gray-950 py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
-    <div className="max-w-4xl mx-auto">
-      <Link
-        to="/"
-        className="inline-flex items-center text-sm font-medium text-gray-600 dark:text-gray-400 hover:text-primary-600 dark:hover:text-primary-400 mb-8 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4 mr-2" />
-        Back to Home
-      </Link>
+const InfoPageShell = ({ badge, title, subtitle, icon: Icon, children }) => {
+  const { pathname } = useLocation();
 
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 overflow-hidden transition-colors">
-        <div className="px-6 py-8 sm:px-10 border-b border-gray-100 dark:border-gray-800 bg-gradient-to-r from-primary-50/70 to-transparent dark:from-primary-950/20">
-          <div className="flex items-center space-x-3 mb-3">
-            {Icon && (
-              <div className="p-2.5 rounded-xl bg-primary-100 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400">
-                <Icon className="h-6 w-6" />
-              </div>
-            )}
-            <span className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
-              {badge}
-            </span>
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="mt-3 text-base sm:text-lg text-gray-600 dark:text-gray-400 max-w-2xl">
-              {subtitle}
-            </p>
-          )}
+  return (
+    <div className="flex-grow bg-gray-50 dark:bg-gray-950 py-10 sm:py-14 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <Link
+            to="/"
+            className="inline-flex items-center px-3.5 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-primary-500/50 hover:text-primary-600 dark:hover:text-primary-400 shadow-sm transition-all"
+          >
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Home
+          </Link>
+
+          <nav aria-label="Company and legal pages" className="flex flex-wrap gap-1.5">
+            {FOOTER_TABS.map((tab) => {
+              const active = pathname === tab.path;
+              return (
+                <Link
+                  key={tab.path}
+                  to={tab.path}
+                  className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-primary-600 text-white shadow-sm'
+                      : 'text-gray-600 dark:text-gray-300 bg-white/80 dark:bg-gray-900/80 border border-gray-200 dark:border-gray-800 hover:text-gray-900 dark:hover:text-white hover:border-gray-300 dark:hover:border-gray-700'
+                  }`}
+                >
+                  {tab.label}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        <div className="px-6 py-8 sm:px-10 space-y-8 text-gray-700 dark:text-gray-300 leading-relaxed">
-          {children}
+        <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-lg dark:shadow-none border border-gray-200/80 dark:border-gray-800 overflow-hidden transition-colors">
+          <div className="relative px-6 py-9 sm:px-10 border-b border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 overflow-hidden">
+            <div className="pointer-events-none absolute -top-16 -right-16 w-64 h-64 rounded-full bg-primary-500/10 dark:bg-primary-500/15 blur-2xl" />
+            <div className="relative z-10">
+              <div className="inline-flex items-center space-x-2.5 px-3 py-1.5 rounded-full bg-primary-50 dark:bg-primary-950/70 border border-primary-200/70 dark:border-primary-800/70 mb-4">
+                {Icon && <Icon className="h-4 w-4 text-primary-600 dark:text-primary-400" />}
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary-700 dark:text-primary-300">
+                  {badge}
+                </span>
+              </div>
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900 dark:text-white tracking-tight">
+                {title}
+              </h1>
+              {subtitle && (
+                <p className="mt-3 text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl leading-relaxed">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="px-6 py-8 sm:px-10 space-y-8 text-gray-700 dark:text-gray-200 leading-relaxed">
+            {children}
+          </div>
         </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 const SectionBlock = ({ title, children }) => (
-  <section className="space-y-3">
-    <h2 className="text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
-    <div className="text-sm sm:text-base text-gray-600 dark:text-gray-400 space-y-2">{children}</div>
+  <section className="space-y-3 pl-4 border-l-2 border-primary-500/40">
+    <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white">{title}</h2>
+    <div className="text-sm sm:text-base text-gray-600 dark:text-gray-300 space-y-2">{children}</div>
   </section>
 );
 
@@ -110,11 +144,13 @@ export const AboutPage = () => (
       ].map((item) => (
         <div
           key={item.title}
-          className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-100 dark:border-gray-800"
+          className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/70 border border-gray-200/80 dark:border-gray-700/80 hover:border-primary-500/40 transition-colors"
         >
-          <item.icon className="h-6 w-6 text-primary-500 mb-3" />
+          <div className="w-10 h-10 rounded-lg bg-primary-100 dark:bg-primary-950/70 flex items-center justify-center mb-3">
+            <item.icon className="h-5 w-5 text-primary-600 dark:text-primary-400" />
+          </div>
           <h3 className="font-semibold text-gray-900 dark:text-white mb-1">{item.title}</h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400">{item.desc}</p>
+          <p className="text-sm text-gray-600 dark:text-gray-300">{item.desc}</p>
         </div>
       ))}
     </div>
@@ -122,13 +158,13 @@ export const AboutPage = () => (
     <div className="pt-4 flex flex-wrap gap-3">
       <Link
         to="/customer-dashboard"
-        className="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors"
+        className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 shadow-sm transition-colors"
       >
         Explore Services <ArrowRight className="ml-2 h-4 w-4" />
       </Link>
       <Link
         to="/signup"
-        className="inline-flex items-center px-5 py-2.5 rounded-lg text-sm font-semibold text-primary-700 dark:text-primary-400 bg-primary-50 dark:bg-primary-950/40 hover:bg-primary-100 dark:hover:bg-primary-950/70 transition-colors"
+        className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition-colors"
       >
         Join as a Worker
       </Link>
@@ -144,6 +180,7 @@ export const CareersPage = () => {
     {
       role: 'Skilled Service Professionals (All Trades)',
       type: 'Flexible • Local Neighborhoods',
+      badge: 'High Demand',
       desc: 'Electricians, plumbers, carpenters, AC technicians, and painters looking for consistent daily bookings.',
       ctaText: 'Register as Worker',
       ctaLink: '/signup',
@@ -151,6 +188,7 @@ export const CareersPage = () => {
     {
       role: 'Full-Stack Java / React Engineer',
       type: 'Remote • Engineering',
+      badge: 'Tech Team',
       desc: 'Help scale our Spring Boot REST APIs, real-time STOMP WebSockets, and responsive React experiences.',
       ctaText: 'Apply via Contact',
       ctaLink: '/contact',
@@ -158,6 +196,7 @@ export const CareersPage = () => {
     {
       role: 'Community & Worker Onboarding Associate',
       type: 'Hybrid • Operations',
+      badge: 'Operations',
       desc: 'Assist local professionals with verification, onboarding, and quality standards across service zones.',
       ctaText: 'Reach Out',
       ctaLink: '/contact',
@@ -175,20 +214,27 @@ export const CareersPage = () => {
         {openings.map((job) => (
           <div
             key={job.role}
-            className="p-5 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+            className="p-5 sm:p-6 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/90 dark:bg-gray-800/60 hover:border-primary-500/50 transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
           >
-            <div>
-              <span className="inline-block text-xs font-medium text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-950/40 px-2.5 py-1 rounded-full mb-2">
-                {job.type}
-              </span>
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="inline-flex items-center text-xs font-semibold text-primary-700 dark:text-primary-300 bg-primary-100 dark:bg-primary-950/80 border border-primary-200 dark:border-primary-800/70 px-2.5 py-0.5 rounded-full">
+                  {job.type}
+                </span>
+                <span className="inline-flex items-center text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-200/70 dark:bg-gray-700/70 px-2.5 py-0.5 rounded-full">
+                  <Sparkles className="h-3 w-3 mr-1 text-primary-500" />
+                  {job.badge}
+                </span>
+              </div>
               <h3 className="text-lg font-bold text-gray-900 dark:text-white">{job.role}</h3>
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{job.desc}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">{job.desc}</p>
             </div>
             <Link
               to={job.ctaLink}
-              className="shrink-0 inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 transition-colors"
+              className="shrink-0 inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition-colors"
             >
               {job.ctaText}
+              <ArrowRight className="ml-1.5 h-4 w-4" />
             </Link>
           </div>
         ))}
@@ -201,7 +247,7 @@ export const CareersPage = () => {
  * Contact support page with interactive inquiry form.
  */
 export const ContactPage = () => {
-  const [form, setForm] = useState({ name: '', email: '', message: '' });
+  const [form, setForm] = useState({ name: '', email: '', topic: 'General Inquiry', message: '' });
   const [sending, setSending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -217,9 +263,13 @@ export const ContactPage = () => {
     setSending(true);
     setError('');
     try {
-      await api.post('/contact', form);
+      await api.post('/contact', {
+        name: form.name.trim(),
+        email: trimmedEmail,
+        message: `[${form.topic}] ${form.message.trim()}`,
+      });
       setSubmitted(true);
-      setForm({ name: '', email: '', message: '' });
+      setForm({ name: '', email: '', topic: 'General Inquiry', message: '' });
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -238,97 +288,138 @@ export const ContactPage = () => {
       icon={Mail}
     >
       <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
-        <div className="md:col-span-2 space-y-5">
-          <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-800/50 border border-gray-100 dark:border-gray-800 space-y-4">
+        <div className="md:col-span-2 space-y-4">
+          <div className="p-5 rounded-xl bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700/80 space-y-5">
             <div className="flex items-start space-x-3">
-              <Mail className="h-5 w-5 text-primary-500 mt-0.5 shrink-0" />
+              <div className="p-2 rounded-lg bg-primary-100 dark:bg-primary-950/70 text-primary-600 dark:text-primary-400 shrink-0">
+                <Mail className="h-4 w-4" />
+              </div>
               <div>
-                <p className="text-xs uppercase font-semibold text-gray-500 dark:text-gray-400">Email Support</p>
+                <p className="text-xs uppercase font-semibold tracking-wider text-gray-500 dark:text-gray-400">
+                  Email Support
+                </p>
                 <a
                   href="mailto:princekumargoyal30@gmail.com"
-                  className="text-sm font-medium text-gray-900 dark:text-white hover:text-primary-500 break-all"
+                  className="text-sm font-medium text-gray-900 dark:text-white hover:text-primary-600 dark:hover:text-primary-400 break-all"
                 >
                   princekumargoyal30@gmail.com
                 </a>
               </div>
             </div>
             <div className="flex items-start space-x-3">
-              <Phone className="h-5 w-5 text-primary-500 mt-0.5 shrink-0" />
+              <div className="p-2 rounded-lg bg-primary-100 dark:bg-primary-950/70 text-primary-600 dark:text-primary-400 shrink-0">
+                <Clock className="h-4 w-4" />
+              </div>
               <div>
-                <p className="text-xs uppercase font-semibold text-gray-500 dark:text-gray-400">Hours</p>
-                <p className="text-sm text-gray-700 dark:text-gray-300">Mon – Sat, 9:00 AM – 7:00 PM IST</p>
+                <p className="text-xs uppercase font-semibold tracking-wider text-gray-500 dark:text-gray-400">
+                  Support Hours
+                </p>
+                <p className="text-sm text-gray-700 dark:text-gray-200">Mon – Sat, 9:00 AM – 7:00 PM IST</p>
               </div>
             </div>
             <div className="flex items-start space-x-3">
-              <MapPin className="h-5 w-5 text-primary-500 mt-0.5 shrink-0" />
-              <div>
-                <p className="text-xs uppercase font-semibold text-gray-500 dark:text-gray-400">Region</p>
-                <p className="text-sm text-gray-700 dark:text-gray-300">India • Hyperlocal Service Network</p>
+              <div className="p-2 rounded-lg bg-primary-100 dark:bg-primary-950/70 text-primary-600 dark:text-primary-400 shrink-0">
+                <MapPin className="h-4 w-4" />
               </div>
+              <div>
+                <p className="text-xs uppercase font-semibold tracking-wider text-gray-500 dark:text-gray-400">
+                  Region
+                </p>
+                <p className="text-sm text-gray-700 dark:text-gray-200">India • Hyperlocal Service Network</p>
+              </div>
+            </div>
+            <div className="flex items-start space-x-3 pt-2 border-t border-gray-200 dark:border-gray-700">
+              <Phone className="h-4 w-4 text-primary-500 mt-0.5 shrink-0" />
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                Usually responds within a few hours via email.
+              </p>
             </div>
           </div>
         </div>
 
         <div className="md:col-span-3">
           {submitted ? (
-            <div className="p-6 rounded-xl bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-900/50 text-center space-y-3">
-              <CheckCircle2 className="h-10 w-10 text-green-500 mx-auto" />
-              <h3 className="text-lg font-bold text-gray-900 dark:text-white">Message Received!</h3>
+            <div className="p-8 rounded-xl bg-primary-50 dark:bg-primary-950/50 border border-primary-200 dark:border-primary-800 text-center space-y-3">
+              <CheckCircle2 className="h-11 w-11 text-primary-600 dark:text-primary-400 mx-auto" />
+              <h3 className="text-xl font-bold text-gray-900 dark:text-white">Message Sent Successfully!</h3>
               <p className="text-sm text-gray-600 dark:text-gray-300">
-                Thank you for contacting RozgaarX. Our team will get back to you shortly.
+                Thank you for contacting RozgaarX. Your message has been delivered to our support inbox.
               </p>
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}
-                className="inline-flex items-center px-4 py-2 rounded-lg text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 transition-colors"
+                className="inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 transition-colors"
               >
                 Send Another Message
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Your Name</label>
-                <input
-                  type="text"
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Enter your full name"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">
+                    Your Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="Enter your full name"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="you@gmail.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  />
+                </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="you@example.com"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
-                />
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">
+                  Topic
+                </label>
+                <select
+                  value={form.topic}
+                  onChange={(e) => setForm({ ...form, topic: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                >
+                  <option value="General Inquiry">General Inquiry</option>
+                  <option value="Worker Onboarding">Worker Onboarding / Careers</option>
+                  <option value="Booking Support">Customer Booking Help</option>
+                  <option value="Partnership">Business Partnership</option>
+                </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Message</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-200 mb-1.5">
+                  Message
+                </label>
                 <textarea
                   rows={4}
                   required
                   value={form.message}
                   onChange={(e) => setForm({ ...form, message: e.target.value })}
                   placeholder="How can we help you?"
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                 />
               </div>
               {error && (
-                <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-sm text-red-700 dark:text-red-300">
+                <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-sm text-red-700 dark:text-red-300">
                   {error}
                 </div>
               )}
               <button
                 type="submit"
                 disabled={sending}
-                className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-gray-900 dark:bg-white dark:text-gray-900 hover:bg-gray-800 dark:hover:bg-gray-100 disabled:opacity-50 transition-colors"
+                className="inline-flex items-center justify-center px-6 py-2.5 rounded-xl text-sm font-semibold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 shadow-sm transition-colors"
               >
                 <Send className="h-4 w-4 mr-2" /> {sending ? 'Sending...' : 'Send Message'}
               </button>
@@ -374,7 +465,7 @@ export const PrivacyPage = () => (
     <SectionBlock title="4. Contact for Privacy Requests">
       <p>
         To request account data updates or deletion, contact us at{' '}
-        <Link to="/contact" className="text-primary-600 dark:text-primary-400 underline">
+        <Link to="/contact" className="text-primary-600 dark:text-primary-400 font-medium underline">
           our Contact page
         </Link>
         .
