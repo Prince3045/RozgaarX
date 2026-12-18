@@ -1,10 +1,8 @@
-import React, { useContext, useEffect } from 'react';
+import React from 'react';
 import { ArrowRight, ShieldCheck, Clock, Star, MapPin } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AuthContext } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const LandingPage = () => {
-  const { user } = useContext(AuthContext);
   const navigate = useNavigate();
 
   return (
@@ -22,46 +20,97 @@ const LandingPage = () => {
                 <p className="mt-3 text-base text-gray-500 dark:text-gray-400 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
                   Rozgaarx connects reliable informal workers with customers looking for quality service. Fast, secure, and professional.
                 </p>
-                <div className="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
-                  <div className="rounded-md shadow">
-                    <button onClick={() => navigate('/customer-dashboard')} className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-gray-900 hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 md:py-4 md:text-lg md:px-10 transition-colors">
+                <div className="mt-6 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
+                  <div className="rounded-xl shadow">
+                    <button onClick={() => navigate('/customer-dashboard')} className="w-full flex items-center justify-center px-8 py-3.5 border border-transparent text-base font-semibold rounded-xl text-white bg-gray-900 hover:bg-gray-800 dark:bg-white dark:text-gray-900 dark:hover:bg-gray-100 md:py-4 md:text-lg md:px-10 transition-all">
                       Find a Worker
                     </button>
                   </div>
                   <div className="mt-3 sm:mt-0 sm:ml-3">
-                    <button onClick={() => navigate('/signup')} className="w-full flex items-center justify-center px-8 py-3 border border-transparent dark:border-primary-500/20 text-base font-medium rounded-md text-primary-700 dark:text-primary-500 bg-primary-100 dark:bg-primary-600/10 hover:bg-primary-200 dark:hover:bg-primary-600/20 md:py-4 md:text-lg md:px-10 transition-colors">
+                    <button onClick={() => navigate('/signup')} className="w-full flex items-center justify-center px-8 py-3.5 border border-primary-500/30 text-base font-semibold rounded-xl text-primary-700 dark:text-primary-300 bg-primary-100 dark:bg-primary-950/60 hover:bg-primary-200 dark:hover:bg-primary-900/60 md:py-4 md:text-lg md:px-10 transition-all">
                       Join as Worker
                     </button>
                   </div>
+                </div>
+                <div className="mt-6 flex flex-wrap items-center justify-center lg:justify-start gap-2">
+                  <span className="text-xs font-medium text-gray-500 dark:text-gray-400 mr-1">Popular:</span>
+                  {['Electrician', 'Plumber', 'Carpenter', 'AC Repair', 'Painter'].map((service) => (
+                    <button
+                      key={service}
+                      type="button"
+                      onClick={() => navigate('/customer-dashboard')}
+                      className="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-primary-50 dark:hover:bg-primary-950/60 hover:text-primary-700 dark:hover:text-primary-300 border border-gray-200/80 dark:border-gray-700/80 transition-colors"
+                    >
+                      {service}
+                    </button>
+                  ))}
                 </div>
               </div>
             </main>
           </div>
         </div>
         <div className="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2">
-          <div className="h-56 w-full object-cover sm:h-72 md:h-96 lg:w-full lg:h-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center relative overflow-hidden transition-colors duration-200">
-            {/* Visual aesthetic instead of image dependency */}
-             <div className="absolute inset-0 bg-gradient-to-br from-primary-500/20 to-brandblue-500/20 dark:from-primary-500/10 dark:to-brandblue-500/10 mix-blend-multiply"></div>
-             <div className="grid grid-cols-2 gap-4 p-8 w-full max-w-lg transform rotate-3 scale-105">
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-lg dark:shadow-2xl-dark border border-gray-100 dark:border-gray-700 flex flex-col gap-2 transform -translate-y-4 transition-colors duration-200">
-                  <div className="w-10 h-10 rounded-full bg-primary-100 dark:bg-primary-950/50 flex items-center justify-center mb-2"><Wrench className="w-5 h-5 text-primary-600 dark:text-primary-400" /></div>
-                  <div className="h-2 w-1/2 bg-gray-200 dark:bg-gray-700 rounded"></div>
-                  <div className="h-2 w-3/4 bg-gray-100 dark:bg-gray-600 rounded"></div>
+          <div className="h-auto py-10 sm:py-12 lg:py-0 w-full lg:h-full bg-gray-100 dark:bg-gray-800/70 flex items-center justify-center relative overflow-hidden transition-colors duration-200">
+             <div className="absolute inset-0 bg-gradient-to-br from-primary-500/15 to-brandblue-500/15 dark:from-primary-500/10 dark:to-brandblue-500/10"></div>
+             <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4 p-6 sm:p-8 w-full max-w-xl">
+                <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur p-5 rounded-2xl shadow-lg border border-gray-200/70 dark:border-gray-700/80 flex flex-col gap-2 sm:-translate-y-3 hover:-translate-y-4 transition-all duration-200">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-primary-100 dark:bg-primary-950/80 flex items-center justify-center">
+                      <Wrench className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/70 text-primary-700 dark:text-primary-300 border border-primary-200/70 dark:border-primary-800/70">
+                      Available Now
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white mt-1">Skilled Local Trades</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    Electricians, plumbers & carpenters ready near you.
+                  </p>
                 </div>
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-lg dark:shadow-2xl-dark border border-gray-100 dark:border-gray-700 flex flex-col gap-2 translate-y-8 transition-colors duration-200">
-                  <div className="w-10 h-10 rounded-full bg-brandblue-100 dark:bg-brandblue-950/50 flex items-center justify-center mb-2"><Star className="w-5 h-5 text-brandblue-600 dark:text-brandblue-400" /></div>
-                  <div className="h-2 w-2/3 bg-gray-200 dark:bg-gray-700 rounded"></div>
-                  <div className="h-2 w-full bg-gray-100 dark:bg-gray-600 rounded"></div>
+
+                <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur p-5 rounded-2xl shadow-lg border border-gray-200/70 dark:border-gray-700/80 flex flex-col gap-2 sm:translate-y-4 hover:translate-y-3 transition-all duration-200">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-brandblue-100 dark:bg-brandblue-950/80 flex items-center justify-center">
+                      <Star className="w-5 h-5 text-brandblue-600 dark:text-brandblue-400" />
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-brandblue-50 dark:bg-brandblue-950/70 text-brandblue-700 dark:text-brandblue-300 border border-brandblue-200/70 dark:border-brandblue-800/70">
+                      4.9 ★ Rated
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white mt-1">Transparent Reviews</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    Pick pros backed by real neighborhood ratings.
+                  </p>
                 </div>
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-lg dark:shadow-2xl-dark border border-gray-100 dark:border-gray-700 flex flex-col gap-2 transition-colors duration-200">
-                  <div className="w-10 h-10 rounded-full bg-yellow-100 dark:bg-yellow-950/50 flex items-center justify-center mb-2"><ShieldCheck className="w-5 h-5 text-yellow-600 dark:text-yellow-400" /></div>
-                  <div className="h-2 w-3/4 bg-gray-200 dark:bg-gray-700 rounded"></div>
-                  <div className="h-2 w-1/2 bg-gray-100 dark:bg-gray-600 rounded"></div>
+
+                <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur p-5 rounded-2xl shadow-lg border border-gray-200/70 dark:border-gray-700/80 flex flex-col gap-2 sm:-translate-y-1 hover:-translate-y-2 transition-all duration-200">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-950/70 flex items-center justify-center">
+                      <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/70">
+                      Verified
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white mt-1">ID & OTP Checked</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    Every worker profile is admin-verified for safety.
+                  </p>
                 </div>
-                <div className="bg-white dark:bg-gray-800 p-4 rounded-xl shadow-lg dark:shadow-2xl-dark border border-gray-100 dark:border-gray-700 flex flex-col gap-2 transform translate-y-12 transition-colors duration-200">
-                    <div className="w-10 h-10 rounded-full bg-purple-100 dark:bg-purple-950/50 flex items-center justify-center mb-2"><Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" /></div>
-                    <div className="h-2 w-1/2 bg-gray-200 dark:bg-gray-700 rounded"></div>
-                    <div className="h-2 w-2/3 bg-gray-100 dark:bg-gray-600 rounded"></div>
+
+                <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur p-5 rounded-2xl shadow-lg border border-gray-200/70 dark:border-gray-700/80 flex flex-col gap-2 sm:translate-y-6 hover:translate-y-5 transition-all duration-200">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-xl bg-purple-100 dark:bg-purple-950/70 flex items-center justify-center">
+                      <Clock className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+                    </div>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200/70 dark:border-purple-800/70">
+                      Real-Time
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 dark:text-white mt-1">Live Job Tracking</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                    Instant booking alerts, GPS arrival & UPI checkout.
+                  </p>
                 </div>
              </div>
           </div>
