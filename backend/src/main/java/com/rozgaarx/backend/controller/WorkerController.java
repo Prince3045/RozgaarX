@@ -101,4 +101,46 @@ public class WorkerController {
         workerProfileRepository.save(profile);
         return ResponseEntity.ok(profile);
     }
+
+    @PutMapping("/location")
+    public ResponseEntity<?> updateLiveLocation(@RequestBody Map<String, Object> payload) {
+        UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
+        WorkerProfile profile = workerProfileRepository.findByUserId(userDetails.getId()).orElseThrow();
+
+        Object locObj = payload.get("location");
+        String location = locObj != null ? locObj.toString().trim() : "";
+        Double latitude = parseOptionalDouble(payload.get("latitude"));
+        Double longitude = parseOptionalDouble(payload.get("longitude"));
+
+        if (location.isEmpty() && (latitude == null || longitude == null)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "Location name or coordinates are required."));
+        }
+
+        if (!location.isEmpty()) {
+            profile.setLocation(location);
+            if (latitude == null || longitude == null) {
+                // Clear stale coordinates from a previous city if text-only update was sent
+                profile.setLatitude(null);
+                profile.setLongitude(null);
+            }
+        }
+        if (latitude != null && longitude != null) {
+            profile.setLatitude(latitude);
+            profile.setLongitude(longitude);
+        }
+
+        workerProfileRepository.save(profile);
+        return ResponseEntity.ok(profile);
+    }
+
+    private Double parseOptionalDouble(Object value) {
+        if (value == null) return null;
+        String text = value.toString().trim();
+        if (text.isEmpty()) return null;
+        try {
+            return Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
 }

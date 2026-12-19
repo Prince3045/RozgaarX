@@ -8,6 +8,7 @@ import com.rozgaarx.backend.repository.WorkerProfileRepository;
 import com.rozgaarx.backend.repository.JobRepository;
 import com.rozgaarx.backend.repository.UserRepository;
 import com.rozgaarx.backend.security.UserDetailsImpl;
+import com.rozgaarx.backend.service.LocationMatchingService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,6 +17,7 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -36,6 +38,9 @@ public class JobController {
 
     @Autowired
     private SimpMessagingTemplate messagingTemplate;
+
+    @Autowired
+    private LocationMatchingService locationMatchingService;
 
     @Value("${admin.upi.id:DEVELOPER_TEST}")
     private String adminUpiId;
@@ -93,17 +98,6 @@ public class JobController {
         return ResponseEntity.ok(job);
     }
 
-    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
-        double earthRadius = 6371; // km
-        double dLat = Math.toRadians(lat2 - lat1);
-        double dLon = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return earthRadius * c;
-    }
-
     @GetMapping("/pending")
     public ResponseEntity<List<Job>> getPendingJobs() {
         UserDetailsImpl userDetails = (UserDetailsImpl) SecurityContextHolder.getContext().getAuthentication().getPrincipal();
@@ -111,30 +105,13 @@ public class JobController {
         if (worker == null) {
             return ResponseEntity.ok(List.of());
         }
-        
+
         List<Job> allRequested = jobRepository.findByStatus(JobStatus.REQUESTED);
         List<Job> matchingJobs = allRequested.stream()
-            .filter(job -> {
-                if (job.getCategory() == null || worker.getSkill() == null 
-                        || !job.getCategory().equalsIgnoreCase(worker.getSkill())) {
-                    return false;
-                }
-                
-                // Radius match
-                if (job.getLatitude() != null && job.getLongitude() != null 
-                        && worker.getLatitude() != null && worker.getLongitude() != null) {
-                    double dist = calculateDistance(job.getLatitude(), job.getLongitude(), 
-                                                    worker.getLatitude(), worker.getLongitude());
-                    return dist <= 10.0;
-                }
-                
-                // Fallback to text match
-                return job.getLocation() != null && worker.getLocation() != null 
-                    && (worker.getLocation().toLowerCase().contains(job.getLocation().toLowerCase())
-                        || job.getLocation().toLowerCase().contains(worker.getLocation().toLowerCase()));
-            })
+            .filter(job -> locationMatchingService.isWorkerNearJob(worker, job))
+            .sorted(Comparator.comparingDouble(job -> locationMatchingService.distanceOrMax(worker, job)))
             .toList();
-            
+
         return ResponseEntity.ok(matchingJobs);
     }
 

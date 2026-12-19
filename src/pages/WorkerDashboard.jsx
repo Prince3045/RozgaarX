@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
-import { UserCircle2, Wallet, Star, MapPin, Check, X, Clock, Settings, ArrowRight, ShieldCheck, Briefcase, CheckCircle2, RefreshCw } from 'lucide-react';
+import { UserCircle2, Wallet, Star, MapPin, Check, X, Clock, Settings, ArrowRight, ShieldCheck, Briefcase, CheckCircle2, RefreshCw, Navigation, Edit3 } from 'lucide-react';
 import { AuthContext } from '../context/AuthContext';
 import webSocketService from '../api/webSocketService';
 import api from '../api/axiosConfig';
+import { detectCurrentLocation, geocodeAddress } from '../utils/locationUtils';
 
 import { useNavigate } from 'react-router-dom';
 
@@ -28,6 +29,10 @@ const WorkerDashboard = () => {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [editingPriceJobId, setEditingPriceJobId] = useState(null);
   const [newPrice, setNewPrice] = useState('');
+  const [editingLocation, setEditingLocation] = useState(false);
+  const [locationInput, setLocationInput] = useState('');
+  const [updatingLocation, setUpdatingLocation] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('');
 
   const simulationIntervals = useRef({});
 
@@ -262,10 +267,68 @@ const WorkerDashboard = () => {
     };
   }, [user, refreshTrigger]);
 
-  const toggleOnline = async () => {
+  const syncLocationWithServer = async (locationName, latitude, longitude) => {
+    const res = await api.put('/workers/location', {
+      location: locationName,
+      latitude,
+      longitude,
+    });
+    setProfile(res.data);
+    setLocationInput(res.data.location || locationName || '');
+    setRefreshTrigger((prev) => prev + 1);
+    return res.data;
+  };
+
+  const handleDetectWorkerLocation = async (silent = false) => {
+    setUpdatingLocation(true);
+    if (!silent) setLocationStatus('');
     try {
-      await api.put('/workers/availability', { isActive: !isOnline });
-      setIsOnline(!isOnline);
+      const detected = await detectCurrentLocation();
+      await syncLocationWithServer(detected.location, detected.latitude, detected.longitude);
+      setEditingLocation(false);
+      setLocationStatus(`Live location synced: ${detected.location}`);
+    } catch (err) {
+      console.warn('Live GPS detection skipped or denied:', err);
+      if (!silent) {
+        setLocationStatus('GPS permission denied. You can type your city/area manually instead.');
+        setEditingLocation(true);
+      }
+    } finally {
+      setUpdatingLocation(false);
+    }
+  };
+
+  const handleManualLocationSave = async (e) => {
+    e.preventDefault();
+    const trimmed = locationInput.trim();
+    if (!trimmed) return;
+    setUpdatingLocation(true);
+    setLocationStatus('');
+    try {
+      const resolved = await geocodeAddress(trimmed);
+      await syncLocationWithServer(
+        trimmed,
+        resolved ? resolved.latitude : null,
+        resolved ? resolved.longitude : null
+      );
+      setEditingLocation(false);
+      setLocationStatus(`Service location updated to ${trimmed}`);
+    } catch (err) {
+      console.error('Failed to update manual location:', err);
+      setLocationStatus('Failed to update location. Please try again.');
+    } finally {
+      setUpdatingLocation(false);
+    }
+  };
+
+  const toggleOnline = async () => {
+    const nextOnline = !isOnline;
+    try {
+      await api.put('/workers/availability', { isActive: nextOnline });
+      setIsOnline(nextOnline);
+      if (nextOnline) {
+        handleDetectWorkerLocation(true);
+      }
     } catch (err) {
       console.error('Failed to update availability:', err);
     }
@@ -389,11 +452,53 @@ const WorkerDashboard = () => {
                     <Star className="inline w-3 h-3 mb-0.5" /> {averageRating > 0 ? averageRating : 'New'} Rating
                   </span>
                 </p>
-                {profile?.location && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 flex items-center">
                     <MapPin className="w-3.5 h-3.5 mr-1 text-primary-500 shrink-0" />
-                    {profile.location}{profile?.experience ? ` • ${profile.experience} yrs experience` : ''}
+                    <span>{profile?.location || 'Location not set'}</span>
+                    {profile?.experience ? ` • ${profile.experience} yrs experience` : ''}
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => handleDetectWorkerLocation(false)}
+                    disabled={updatingLocation}
+                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-primary-50 dark:bg-primary-950/70 text-primary-700 dark:text-primary-300 border border-primary-200/70 dark:border-primary-800/70 hover:bg-primary-100 dark:hover:bg-primary-900/60 disabled:opacity-50 transition-colors"
+                  >
+                    <Navigation className="w-3 h-3 mr-1" />
+                    {updatingLocation ? 'Updating...' : 'Use Live GPS'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocationInput(profile?.location || '');
+                      setEditingLocation((prev) => !prev);
+                    }}
+                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white border border-gray-200 dark:border-gray-700 transition-colors"
+                  >
+                    <Edit3 className="w-3 h-3 mr-1" />
+                    Change
+                  </button>
+                </div>
+                {locationStatus && (
+                  <p className="text-xs text-primary-600 dark:text-primary-400 mt-1 font-medium">{locationStatus}</p>
+                )}
+                {editingLocation && (
+                  <form onSubmit={handleManualLocationSave} className="mt-2.5 flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={locationInput}
+                      onChange={(e) => setLocationInput(e.target.value)}
+                      placeholder="Enter current city or sector (e.g. Sector 62, Noida)"
+                      className="flex-1 min-w-[210px] px-3 py-1.5 text-xs rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={updatingLocation || !locationInput.trim()}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-primary-600 hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                    >
+                      Save Location
+                    </button>
+                  </form>
                 )}
               </div>
             </div>

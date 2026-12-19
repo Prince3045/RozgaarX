@@ -6,6 +6,7 @@ import com.rozgaarx.backend.repository.JobRepository;
 import com.rozgaarx.backend.repository.WorkerProfileRepository;
 import com.rozgaarx.backend.repository.ReviewRepository;
 import com.rozgaarx.backend.entity.Review;
+import com.rozgaarx.backend.service.LocationMatchingService;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +31,9 @@ public class WebSocketController {
     @Autowired
     private ReviewRepository reviewRepository;
 
+    @Autowired
+    private LocationMatchingService locationMatchingService;
+
     @MessageMapping("/job/accept")
     public void acceptJob(@Payload Map<String, Long> payload) {
         Long jobId = payload.get("jobId");
@@ -44,9 +48,8 @@ public class WebSocketController {
                 try {
                     jobRepository.save(job);
                     
-                    // Notify everyone that this job is taken
-                    List<WorkerProfile> nearbyWorkers = workerProfileRepository.findBySkillIgnoreCaseAndLocationContainingIgnoreCaseAndIsActiveTrue(
-                            job.getCategory(), job.getLocation());
+                    // Notify nearby active workers that this job is taken
+                    List<WorkerProfile> nearbyWorkers = getWorkersNearJob(job);
                     for (WorkerProfile w : nearbyWorkers) {
                         messagingTemplate.convertAndSend("/queue/worker/" + w.getUser().getId(), 
                             (Object) Map.of("id", jobId, "status", "TAKEN"));
@@ -69,34 +72,10 @@ public class WebSocketController {
         }
     }
 
-    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
-        double earthRadius = 6371; // km
-        double dLat = Math.toRadians(lat2 - lat1);
-        double dLon = Math.toRadians(lon2 - lon1);
-        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-        return earthRadius * c;
-    }
-
     private List<WorkerProfile> getWorkersNearJob(Job job) {
         List<WorkerProfile> activeWorkers = workerProfileRepository.findBySkillIgnoreCaseAndIsActiveTrue(job.getCategory());
         return activeWorkers.stream()
-            .filter(worker -> {
-                // Coordinate-based 10km radius
-                if (job.getLatitude() != null && job.getLongitude() != null 
-                        && worker.getLatitude() != null && worker.getLongitude() != null) {
-                    double dist = calculateDistance(job.getLatitude(), job.getLongitude(), 
-                                                    worker.getLatitude(), worker.getLongitude());
-                    return dist <= 10.0;
-                }
-                
-                // Fallback to text match
-                return job.getLocation() != null && worker.getLocation() != null 
-                    && (worker.getLocation().toLowerCase().contains(job.getLocation().toLowerCase())
-                        || job.getLocation().toLowerCase().contains(worker.getLocation().toLowerCase()));
-            })
+            .filter(worker -> locationMatchingService.isWorkerNearJob(worker, job))
             .toList();
     }
 

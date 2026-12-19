@@ -5,6 +5,7 @@ import { CATEGORIES } from '../data/mockData';
 import api from '../api/axiosConfig';
 import { AuthContext } from '../context/AuthContext';
 import webSocketService from '../api/webSocketService';
+import { detectCurrentLocation, geocodeAddress } from '../utils/locationUtils';
 
 const CustomerDashboard = () => {
   const { user, loading } = useContext(AuthContext);
@@ -25,35 +26,18 @@ const CustomerDashboard = () => {
   const [price, setPrice] = useState('');
   const [bookingStatus, setBookingStatus] = useState(null); // null, 'searching', 'assigned'
 
-  const handleDetectLocation = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser.");
-      return;
-    }
+  const handleDetectLocation = async () => {
     setDetecting(true);
-    navigator.geolocation.getCurrentPosition(
-      async (position) => {
-        const { latitude, longitude } = position.coords;
-        setCoords({ lat: latitude, lng: longitude });
-        try {
-          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`);
-          const data = await res.json();
-          // Extract address components
-          const city = data.address.city || data.address.town || data.address.village || data.address.suburb || data.address.state || '';
-          const displayName = data.display_name || `${city}`;
-          setLocation(displayName);
-        } catch (err) {
-          console.error("Reverse geocoding failed", err);
-          setLocation(`${latitude.toFixed(4)}, ${longitude.toFixed(4)}`);
-        } finally {
-          setDetecting(false);
-        }
-      },
-      (error) => {
-        alert("Failed to get location. Please enable browser location permissions.");
-        setDetecting(false);
-      }
-    );
+    try {
+      const detected = await detectCurrentLocation();
+      setCoords({ lat: detected.latitude, lng: detected.longitude });
+      setLocation(detected.displayName);
+    } catch (error) {
+      console.warn('Browser geolocation error:', error);
+      alert("Failed to get location. Please enable browser location permissions.");
+    } finally {
+      setDetecting(false);
+    }
   };
   const [assignedWorkerDetails, setAssignedWorkerDetails] = useState(null);
   const [customerJobs, setCustomerJobs] = useState([]);
@@ -327,15 +311,10 @@ const CustomerDashboard = () => {
 
     // If manual address typed, search Nominatim to resolve coordinates
     if (!lat || !lng) {
-      try {
-        const searchRes = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(location)}`);
-        const searchData = await searchRes.json();
-        if (searchData && searchData.length > 0) {
-          lat = parseFloat(searchData[0].lat);
-          lng = parseFloat(searchData[0].lon);
-        }
-      } catch (err) {
-        console.warn("Geocoding typed address failed, saving text only.", err);
+      const resolved = await geocodeAddress(location);
+      if (resolved) {
+        lat = resolved.latitude;
+        lng = resolved.longitude;
       }
     }
 
@@ -432,7 +411,10 @@ const CustomerDashboard = () => {
                   <input
                     type="text"
                     value={location}
-                    onChange={(e) => setLocation(e.target.value)}
+                    onChange={(e) => {
+                      setLocation(e.target.value);
+                      setCoords({ lat: null, lng: null });
+                    }}
                     className="focus:outline-none block w-full pl-12 pr-4 py-4 sm:text-base bg-transparent text-gray-900 dark:text-white border-0"
                     placeholder="e.g. Bandra West, Mumbai"
                   />
